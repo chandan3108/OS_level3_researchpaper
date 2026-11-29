@@ -1,0 +1,92 @@
+{
+  "accessed": "2026-11-29",
+  "sources": {
+    "apple_model": {
+      "title": "Identify your MacBook Air model",
+      "publisher": "Apple",
+      "url": "https://support.apple.com/en-us/102869",
+      "observations": {
+        "model": "Mac16,12",
+        "description": "13-inch MacBook Air (M4, 2025)"
+      },
+      "use": "Identify the test device. Core counts on the tested Mac come from sysctl."
+    },
+    "apple_qos": {
+      "title": "Tuning your code’s performance for Apple silicon",
+      "publisher": "Apple",
+      "url": "https://developer.apple.com/documentation/apple-silicon/tuning-your-code-s-performance-for-apple-silicon/",
+      "use": "Defines the semantic scope of QoS hints. MacOS decides placement."
+    },
+    "oakley_power": {
+      "title": "Inside M4 chips: CPU power, energy and mystery",
+      "author": "Howard Oakley",
+      "year": 2024,
+      "url": "https://eclecticlight.co/2024/11/25/inside-m4-chips-cpu-power-energy-and-mystery/",
+      "machine": "M4 Pro Mac mini, 10 P + 4 E, macOS 15.1.1",
+      "method": "Author's reported fitted slopes from multi-thread powermetrics and overspill. E cores at elevated frequency. The reported marginal watts and estimates of energy per thread give distinct power anchors.",
+      "workloads": {
+        "scalar_fp": {
+          "p_time_s": 2.4,
+          "e_time_s": 3.6,
+          "p_increment_w": 1.3,
+          "e_increment_w": 0.11,
+          "p_energy_j": 3.1,
+          "e_energy_j": 1.5
+        },
+        "neon": {
+          "p_time_s": 2.5,
+          "e_time_s": 3.4,
+          "p_increment_w": 3,
+          "e_increment_w": 0.28,
+          "p_energy_j": 7.7,
+          "e_energy_j": 3
+        }
+      }
+    },
+    "cpuperf": {
+      "title": "P-core versus E-core",
+      "publisher": "CPUperf benchmark lab",
+      "url": "https://cpuperf.com/benchmarks/14-pcore-vs-ecore/",
+      "machine": "M4 Pro, 10 P + 4 E",
+      "method": "Original public measurements with code and raw logs. CPU-time median ratios for taskpolicy-clamped low vs main baseline are reported as high-to-low slowdowns. This is a different actuation and different code from our native scheduler.",
+      "high_to_low_slowdown": {
+        "dependent_add": 4.03,
+        "stream": 7.52
+      },
+      "ordinary_thread_background_rate_close_to_high": true
+    },
+    "catalan": {
+      "title": "A comparative performance and efficiency analysis of Apple’s M architectures: A GEMM case study",
+      "author": "S. Catalán et al.",
+      "year": 2026,
+      "url": "https://doi.org/10.1016/j.future.2026.108393",
+      "use": "BLIS single-thread background vs interactive across chips, Fig. 2. Workload and generations differ. Retained as evidence that core-class rates are workload-dependent. No GEMM rates copied into pointer chasing."
+    },
+    "air_all_core": {
+      "title": "Apple MacBook Air (13.6-inch, M4) review",
+      "publisher": "LaptopMedia",
+      "url": "https://laptopmedia.com/review/apple-macbook-air-13-6-m4-review-the-silent-king-of-efficiency/",
+      "observations": {
+        "10_s_all_core": {
+          "p_mhz": 3895,
+          "cpu_w": 19.8
+        },
+        "30_min_all_core": {
+          "p_mhz": 2189,
+          "cpu_w": 8.4
+        }
+      },
+      "use": "Same model, different load and time scale. Excluded from single-worker rates and thermal calibration."
+    }
+  },
+  "family_mapping": {
+    "integer": "scalar_fp used as external scalar power proxy",
+    "memory": "neon used as a second external power endpoint, not a pointer-chasing measurement"
+  },
+  "public_defaults": {
+    "idle_w": 0.5,
+    "high_rate": 1,
+    "legacy_low_rate": 0.4
+  },
+  "notes": "Public rows deliberately bracket cross-machine transfer. They are distinct from the independently fitted MacBook Air profile. The public rate and power combinations need not coincide on one physical workload."
+}

@@ -1,13 +1,25 @@
-import json,sys
+import inspect
+import json
 from pathlib import Path
-HERE=Path(__file__).resolve().parent
-sys.path.insert(0,str(HERE))
-from demo_service import build_payload
+
+from m4study.scheduler import choose_mode
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results" / "m4"
+ASSETS = ROOT / "website" / "assets"
+KEYS = (
+    "active_native_trials", "public_evaluations", "heldout", "local_profile",
+    "native_rows", "forecast_rows", "public_rows", "public_profiles", "native_effects",
+)
+
 
 def main():
-    payload=build_payload()
-    target=HERE/'assets/study-data.js'
-    target.write_text('window.PROJECT_STUDY = '+json.dumps(payload,separators=(',',':'),allow_nan=False)+';\n')
-    print(f'Built {len(payload["cases"])} published conditions, ten actual-source snippets and a validated seed-200 replay.')
+    summary = json.loads((RESULTS / "summary.json").read_text())
+    data = {key: summary[key] for key in KEYS}
+    data["snippet"] = inspect.getsource(choose_mode)
+    js = "window.M4_STUDY = " + json.dumps(data, separators=(",", ":")) + ";\n"
+    (ASSETS / "study-data.js").write_text(js)
 
-if __name__=='__main__':main()
+
+if __name__ == "__main__":
+    main()

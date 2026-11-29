@@ -1,0 +1,45 @@
+{
+  "environment": {
+    "model": "Mac16,12",
+    "chip": "Apple M4",
+    "physical_cpus": "10",
+    "performance_cores": "4",
+    "efficiency_cores": "6",
+    "memory_bytes": "17179869184",
+    "macos": "27.0.1",
+    "build": "26A434",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "power_source": "Now drawing from 'Battery Power'",
+    "power_mode": "lowpowermode         0"
+  },
+  "start_utc": "2026-11-29T13:10:45.340851+00:00",
+  "design_version": 2,
+  "characterization_pairs": 12,
+  "native_blocks": 12,
+  "idle_window_s": 0.62,
+  "fit_window_min_s": 0.6,
+  "kernel_hashes": {
+    "hardware.py": "a581fd4b464a902eacb760c94998870dfdbcbbf36e47007adfe892000ffac307",
+    "kernels.m": "2906a5e62c2ea4296a92895695cd9f256a7840b630033a3f2f80f7117e6f5997",
+    "protocol.py": "1f6eda29d2f2b0ee99fec0362d2c1dec15cfe4c40323a5bdf512255659d2b1c1",
+    "scheduler.py": "bf80eb8d48e488e2d503662a57eb40ec9edb6ced5c10ef49a716dc03ff52b5b9",
+    "acquire.py": "315d763b45bf3be2365dc01bbaec39c9ae3b45dc838ec4c05fa94d06f5925298",
+    "PROTOCOL.md": "667a3d8e0ab833de27d90b26a4fedf2a606901a0be1d3cbe88b1f21c5a2ca166"
+  },
+  "source_loadavg": [
+    1.61279296875,
+    1.552734375,
+    1.5771484375
+  ],
+  "sampler_requested": true,
+  "end_utc": "2026-11-29T13:22:41.953464+00:00",
+  "end_loadavg": [
+    1.37255859375,
+    1.46044921875,
+    1.49560546875
+  ],
+  "complete": true,
+  "final_power_source": "Now drawing from 'Battery Power'"
+}

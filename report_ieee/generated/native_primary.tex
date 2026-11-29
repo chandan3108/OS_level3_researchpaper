@@ -1,0 +1,16 @@
+\begingroup
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Method & mJ/job & Miss (\%) & P95 ms & Low (\%) & Zero\\
+\midrule
+EWMA & 29.29 & 30.10 & 61.5 & 18.2 & 0/12\\
+Batch 5 & 31.83 & 31.57 & 62.4 & 17.4 & 0/12\\
+Batch 20 & 29.93 & 28.33 & 64.4 & 20.2 & 0/12\\
+Rolling 20 & 28.84 & 23.63 & 60.8 & 19.2 & 0/12\\
+Family Batch 5 & 33.51 & 31.18 & 64.4 & 18.7 & 0/12\\
+Frozen & 27.12 & 27.75 & 52.9 & 22.4 & 0/12\\
+Always initiated & 30.14 & 1.57 & 16.2 & 0.0 & 7/12\\
+\bottomrule
+\end{tabular}
+\endgroup

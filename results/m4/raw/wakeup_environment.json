@@ -1,0 +1,20 @@
+{
+  "environment": {
+    "model": "Mac16,12",
+    "chip": "Apple M4",
+    "physical_cpus": "10",
+    "performance_cores": "4",
+    "efficiency_cores": "6",
+    "memory_bytes": "17179869184",
+    "macos": "27.0.1",
+    "build": "26A434",
+    "machine": "arm64",
+    "python": "3.13.5",
+    "clang": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "power_source": "Now drawing from 'Battery Power'",
+    "power_mode": "lowpowermode         0"
+  },
+  "start_utc": "2026-11-29T13:22:47.351531+00:00",
+  "complete": true,
+  "end_utc": "2026-11-29T13:24:28.088462+00:00"
+}

@@ -1,35 +1,21 @@
-import hashlib
-import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-STEPS = (
-    "run_calibrated_study.py",
-    "analyze_calibrated_study.py",
-    "run_periodic_study.py",
-    "analyze_periodic_study.py",
-    "check_current_feasibility.py",
-    "check_feasibility_certificates.py",
-    "run_batch5_sensitivity.py",
-)
-
-
-def run(script):
-    subprocess.run([sys.executable, str(ROOT / script)], cwd=ROOT, check=True)
 
 
 def main():
-    for script in STEPS:
-        run(script)
-    expected = json.loads((ROOT / "paper_output_hashes.json").read_text())
-    for name, digest in expected.items():
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Results differ from the saved paper output in {name}")
-    print(f"Verified {len(expected)} numerical output files.", flush=True)
-    run("plot_periodic_paper.py")
-    run("website/build_site.py")
+    for step in ("m4study.analyze", "m4study.figures", "website.build_site"):
+        subprocess.run([sys.executable, "-m", step], cwd=ROOT, check=True)
+    compiler = shutil.which("tectonic")
+    if compiler:
+        paper = ROOT / "report_ieee"
+        subprocess.run([compiler, "-C", "main.tex"], cwd=paper, check=True)
+        shutil.copyfile(paper/"main.pdf", paper/"OS_Project_IEEE_Report_Apple_M4.pdf")
+    else:
+        print("Figures and tables rebuilt. Install Tectonic to compile the IEEE manuscript.")
 
 
 if __name__ == "__main__":
