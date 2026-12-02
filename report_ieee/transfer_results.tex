@@ -1,0 +1,86 @@
+\section{Initial transfer results}
+\label{app:initial-results}
+\subsection{What changed when we replaced the public power and rate assumptions}
+We ran \PublicTrialCount{} policy trials under the public profiles. \tbl{tab:publiceffects} shows the common shift with software costs set to zero. Within each comparison we use the same trace, so differences come from how the controller corrects estimates and the schedule it produces. A slower background rate can make a set of ready jobs appear too large for its deadlines. The energy cost of choosing that mode depends on the time it takes and the power it draws. Varying watts alone changes the energy estimate and leaves the simulated deadline outcomes fixed.
+
+\begin{table}[t]
+\centering\small
+\caption{Public-profile mean effects in the common shift with zero software cost, twenty paired seeds per row. Values are EWMA minus the named comparator.}
+\label{tab:publiceffects}
+\input{generated/public_effects}
+\end{table}
+
+\input{generated/public_result_text}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{images/rate_power_sensitivity.pdf}
+\caption{Sensitivity of the EWMA comparison to two independent assumptions. Horizontal position sets the service rate of the background mode. Vertical position scales its incremental power. Blue favors EWMA on modeled CPU energy. Triangles mark simulated rates with more misses for EWMA. The dashed line is the zero-cost break-even relation in (\ref{eq:boundary}). Each rate uses twenty independent simulation seeds. The surface does not map the performance of a particular Apple chip.}
+\label{fig:surface}
+\end{figure*}
+
+In the equal-rate, equal-power case with zero charges, requesting another mode changes the label and leaves the service and energy per unit fixed. All the controllers produce identical timing and energy. Charging for simulated switches can bring back a difference if the controllers change labels different numbers of times. The test shows why the cost of a request depends on what it changes. In \fig{fig:surface}, the choice of baseline matters even below the break-even line. A controller can save energy in a low mode and still miss a deadline by staying there too long after it underestimates the work.
+
+\subsection{What the isolated M4 Air measurements can predict}
+At background QoS, the fitted rate was \IntBgRate{} of initiated for the integer kernel and \MemBgRate{} for the memory kernel. We take each ratio within one workload because the kernels use different amounts of CPU time per logical operation. \tbl{tab:fitresults} gives the rates and power estimates. Across the fit blocks, the median idle CPU-domain reading was \IdleFitPower{} W. Using the preceding idle window helps account for other activity. Processes can still change what they are doing between windows, so the difference is a CPU-domain estimate. We floor negative fitted increments at zero.
+
+\begin{table}[t]
+\centering\small
+\caption{MacBook Air fit from twelve windows per kernel and requested QoS. The relative rate uses initiated as one. Raw W is the median CPU-domain increment against the preceding idle window. Used W is the modeled increment.}
+\label{tab:fitresults}
+\input{generated/native_fit}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/heldout_fit.pdf}
+\caption{Mean absolute percentage error on isolated check windows of different chunk sizes, twelve per kernel and hint. The CPU-time predictor is tested separately against CPU time, elapsed time and interval energy.}
+\label{fig:heldout}
+\end{figure}
+
+\input{generated/fit_result_text}
+
+The held-out check changes the chunk size and, for the memory family, the traversal order. It still runs one workload in isolation under a fixed request. In the scheduling runs, the worker may change classes between jobs or during a job. When the queue empties, it also has to wake for the next release. A steady service rate can predict CPU time well and still miss those waits or changes in scheduling. \fig{fig:heldout} checks the fit on uninterrupted work. We use the separate matched scheduling runs to see how the full forecast behaves.
+
+\subsection{Measured completion and energy outcomes}
+The \NativeTrialCount{} native policy trials produced \SamplerCount{} CPU power samples. The 95th percentile of the absolute difference between the aligned sample ends and FIFO receipt times was \ReceiptResidual{} ms. The worker's timestamps give observed sleep and queue times. For the primary comparison we count energy over the same planned window and misses over the same set of released jobs within each block. We pair the runs in the two sessions by workload.
+
+\begin{table}[t]
+\centering\small
+\caption{Native common-shift results. Mean CPU-domain mJ per released job, miss fraction, within-trial P95 latency, share of work executed under the background request, and zero-miss trials. There are twelve trials per row.}
+\label{tab:nativeresults}
+\input{generated/native_primary}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Primary native comparisons. Effects are EWMA minus the baseline. Negative values favor EWMA. The intervals are paired, pointwise 95\% bootstrap intervals. $p_H$ is the Holm-adjusted one-sided sign-test value.}
+\label{tab:primarytests}
+\input{generated/primary_tests}
+\end{table}
+
+\input{generated/native_result_text}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.96\textwidth]{images/paired_m4_effects.pdf}
+\caption{Paired effects across conditions. Filled marks denote native means and lines show pointwise paired intervals when the effect varies across blocks. Open marks denote forecasts using the isolated M4 Air fit and zero modeled overhead. Negative means lower EWMA energy or fewer EWMA misses. The common shift supplied the primary tests. Other rows are exploratory.}
+\label{fig:effects}
+\end{figure*}
+
+\subsection{Forecasts against the same input traces}
+We hold the isolated fit fixed and run a forecast for every measured run, using the same policy, history, and job sequence. Across these traces the zero-cost simulator gives a mean absolute error of \EnergyMAE{} mJ per released job and \MissMAE{} percentage points in deadline misses. \fig{fig:transfer} shows individual trials. The model adds the same idle power to every run, so it cancels when we subtract two equal-window forecasts. The Mac's idle activity can change between the two measurements. We check paired effects as well as the error on each individual run.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/forecast_scatter.pdf}
+\caption{Held-out predictions matched to native policy runs. The diagonal denotes perfect agreement. Points show CPU-domain energy or deadline misses in one complete trial. The M4 profile was fitted using disjoint isolated windows.}
+\label{fig:transfer}
+\end{figure}
+
+\input{generated/transfer_result_text}
+
+\subsection{Does keeping a higher QoS during idle waits change timing?}
+We followed up on that late wake. We timed repeated 8- and 18-ms sleeps at both QoS requests. Then we ran eight additional common-shift seeds with a change limited to idle waits. When the queue was empty, the worker requested initiated QoS before sleeping and restored its previous request on return. We compared that wait with the original one for EWMA, Batch 5, Batch 20 and always-initiated. The last of these already waits at initiated QoS, so it gives a reference for variation across runs. We collected this timing check separately and kept its blocks outside the primary comparisons.
+
+\input{generated/wakeup_result_text}

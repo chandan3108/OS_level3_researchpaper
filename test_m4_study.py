@@ -77,15 +77,11 @@ class PowerTests(unittest.TestCase):
 
 
 class PublishedTests(unittest.TestCase):
-    def test_current_snapshot_matches_summary(self):
+    def test_published_transfer_summary(self):
         source = ROOT / "results/m4/summary.json"
         if not source.exists():
             self.skipTest("Run the analysis first")
         summary = json.loads(source.read_text())
-        bundle = (ROOT / "website/assets/study-data.js").read_text()
-        data = json.loads(bundle.removeprefix("window.M4_STUDY = ").strip().removesuffix(";"))
-        self.assertEqual(data["native_rows"], summary["native_rows"])
-        self.assertEqual(data["forecast_rows"], summary["forecast_rows"])
         self.assertEqual(summary["active_native_trials"], 336)
         self.assertEqual(summary["public_evaluations"], 6720)
         self.assertEqual(sum(r["n"] for r in summary["heldout"]), 48)

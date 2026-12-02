@@ -7,7 +7,12 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main():
-    for step in ("m4study.analyze", "m4study.figures", "website.build_site"):
+    for step in (
+        "m4study.analyze",
+        "m4study.figures",
+        "m4study.release_analysis",
+        "m4study.release_figures",
+    ):
         subprocess.run([sys.executable, "-m", step], cwd=ROOT, check=True)
     compiler = shutil.which("tectonic")
     if compiler:

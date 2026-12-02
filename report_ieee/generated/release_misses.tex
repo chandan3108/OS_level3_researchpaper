@@ -1,0 +1,25 @@
+\begingroup
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\multicolumn{1}{c}{} & \multicolumn{2}{c}{Kernels} & \multicolumn{2}{c}{RNNoise} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Policy & Self & Producer & Self & Producer \\
+\midrule
+\multicolumn{5}{l}{\itshape 29 Nov} \\
+EWMA & 44.41 & 7.55 & 66.26 & 0.10 \\
+Batch 5 & 36.42 & 6.94 & 66.25 & 0.01 \\
+Batch 20 & 42.08 & 10.76 & 66.61 & 0.04 \\
+Rolling 20 & 39.44 & 8.31 & 67.05 & 0.01 \\
+Rolling 20 / apply 20 & 39.58 & 10.81 & 65.04 & 0.11 \\
+Always initiated & 3.21 & 1.76 & 0.00 & 0.01 \\
+\multicolumn{5}{l}{\itshape 2 Dec} \\
+EWMA & 38.90 & 2.33 & 73.59 & 0.04 \\
+Batch 5 & 32.35 & 2.38 & 73.57 & 0.05 \\
+Batch 20 & 33.36 & 6.52 & 72.15 & 0.09 \\
+Rolling 20 & 31.67 & 4.75 & 72.23 & 0.26 \\
+Rolling 20 / apply 20 & 32.94 & 6.81 & 73.20 & 0.17 \\
+Always initiated & 0.17 & 0.69 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\endgroup

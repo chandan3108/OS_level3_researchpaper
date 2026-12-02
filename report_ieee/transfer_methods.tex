@@ -1,0 +1,62 @@
+\section{Initial transfer study}
+\label{app:transfer}
+We kept the cooperative EDF scheduler fixed and varied the service and power profiles. First we tried values drawn from public reports. Then we measured the two kernels in isolation on the MacBook Air and checked the fitted rates and power estimates on separate windows. For the full traces, we used the same timestamped jobs and policies in the forecast and on the Mac. The native deadline and energy measurements entered only when we scored the forecasts. \fig{fig:workflow} shows which measurements transfer from one stage to the next. The errors we found led to the release experiment in Section~\ref{sec:release}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{images/workflow.pdf}
+\caption{Evidence used in each stage. Public profiles are sensitivity inputs. We use the isolated fit for the M4 Air forecast and check it against separate native runs. The forecast and worker share the job trace and policy.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Public inputs and their scope}
+We made a baseline for the two-action scheduler by taking the low and highest states from the old four-state model. We then used two M4 Pro reports to choose service rates and power increments to try. \tbl{tab:publicinputs} records the input values. In Oakley's measurements we divide P-core time by E-core time to obtain the normalized rate. For power, we use the reported increments from multithread activity fits, which include spillover at elevated E-core frequencies. We also try a second scale based on per-thread energy divided by execution time. The two scales come from different measurement procedures. Scalar and vector results give us endpoints for the simulated families. The vector endpoint is a proxy for the memory chain.
+
+CPUperf's data give us slower rates for a background-constrained M4 Pro process. For each proxy we take the reciprocal of its initiated-to-background rate ratio. The same report also measured a thread-level request that changed service very little. We represent that limit with equal rates and powers. In the slower scenarios we pair the CPUperf rates with each public power scale and treat the pairings as sensitivity inputs. Actual rates and powers for a given Mac would need to be measured together. We keep the old model's 0.5 W idle floor for these runs. It adds the same energy to both members of an equal-duration pair and changes the denominator of a percentage saving. We therefore report the differences in absolute energy.
+
+Apple lists the hardware model identifier and documents four performance and six efficiency cores for this generation~\cite{appleid,appleair}. We also checked an all-core benchmark for the same chassis. Its authors measured about 19.8 W of CPU power over a short window and 8.4 W in a longer test~\cite{airbench}. That test uses a different thread count and heat load, so we leave it out of the one-worker fit. The GEMM results show that service rates depend on the workload, and our pointer chain has different arithmetic and memory behavior~\cite{catalan}. The source ledger records how each measurement is used. We run the scheduling traces without deriving a temperature threshold from those benchmarks.
+
+\begin{table}[t]
+\caption{External numerical anchors. Relative rate is computed from the cited measurements. The two background-constrained ratios come from a different workload and actuation.}
+\label{tab:publicinputs}
+\centering\small
+\input{generated/public_inputs}
+\end{table}
+
+\subsection{Power accounting and an exact sensitivity relation}
+For family $f$, let $T_{\pi,f,L}$ and $T_{\pi,f,H}$ be the time a simulated policy spends on service and charged overhead in each mode. We use a fixed observation window of length $H$. The model starts with an idle floor $P_0$ and adds increments $p_{f,m}$ for time in each mode. The energy for that window is
+\begin{equation}
+E_\pi=P_0H+\sum_{f}\sum_{m\in\{L,H\}}p_{f,m}T_{\pi,f,m}.
+\label{eq:joules}
+\end{equation}
+We divide by all jobs released during the window, so late and on-time jobs contribute to the same denominator. We count missed deadlines separately. The simulation assigns energy to each mode directly from its assumptions. The native CPU counter includes other active processes.
+
+The scheduler uses rates, dispatch costs, and the trace to make its decisions. Keeping those fixed lets us vary watts independently. For the sensitivity plot, both families use the same background rate $r$ and unit incremental power in initiated mode. The factor $q$ sets background incremental power relative to initiated power. The energy difference per job in a matched pair is proportional to
+\begin{equation}
+\Delta T_H + q\,\Delta T_L .
+\label{eq:boundary}
+\end{equation}
+Each $\Delta T$ compares time in one mode. For a nonzero $\Delta T_L$, the energy difference crosses zero at $q=-\Delta T_H/\Delta T_L$ if that point is in the plotted range. With equal delivered work and zero software charge, this becomes $q=r$ when the policies divide their time between modes differently. The low mode saves energy on one side of that line. Control charges, workload-specific rates, or a cap that depends on power can change where the crossing occurs. For the full model we use the time and power for each family.
+
+We run the six public profiles under two fixed software cost settings on twenty new seeds. The first sets software charges to zero. The historical-scale setting charges 50 microseconds per dispatch, 300 per requested mode change, 10 to record an observation without replacing the gain, and 50 for an applied update. These values are assumptions for the sensitivity test. They include the combined switching allowance from the original model. We measure the time of decisions and software calls separately from those assumed costs. Hardware transition time is a different quantity. The new short-window experiment runs without a temperature-controlled cap. The earlier restricted-cooling results describe the behavior of that earlier model.
+
+\subsection{Device, instrumentation and calibration}
+We used a 13-inch MacBook Air with an Apple M4, 16 GiB of memory, and macOS \MacOSBuild{}. The earlier transfer acquisition took place on 29 November 2026. Low Power Mode was disabled, and the Mac was on battery at the start and end. The machine uses passive cooling~\cite{appleair}. Our native program changes the serial worker's thread QoS with the documented pthread interface, requesting either \emph{background} or \emph{user-initiated}. macOS can preempt the thread, move it, or keep running it at a similar rate. We record monotonic wall time, thread CPU time, the timing of control calls, and the reported thermal state. The program stops at serious or critical thermal pressure. We leave control of frequency and thermal protection to the operating system and use ordinary cooling.
+
+We first tried an unprivileged IOReport wrapper~\cite{zeus}. Its CPU-energy channels read zero even during a known period of work. We recorded that failure and used Apple's \emph{powermetrics}, whose CPU-domain readings responded to the workload. The read-only sampler requests an interval of 100 ms and records how long each sample actually lasts. Apple's monitor requires administrative authorization, and our worker runs as an ordinary user. Each sample gives average CPU power and approximate occupancy of the two clusters. The power value includes other CPU activity. The occupancy figures describe the machine as a whole, so we use them to interpret the overall response to the QoS requests.
+
+For each kernel we run twelve matched pairs with the two fixed QoS requests, varying their order. A trial runs chunks from the same kernel for at least 600 ms and uses the preceding idle period as its comparison window. For each workload and class we take the median thread CPU time per unit. Dividing the initiated median by the background median gives the normalized background service rate. Idle power is the median across fit windows. For each mode we take the median difference between load and idle, flooring negative fitted increments at zero. This is an estimate of incremental CPU-domain power for that workload under that request. It can still reflect the OS's choices, the estimator's behavior, and other activity left after subtraction.
+
+We check the fit at different chunk sizes. The memory check also uses a different permutation of the chain. We compare the predicted service time with measured thread CPU time and, separately, with elapsed time. Time spent waiting for macOS to schedule the worker appears in elapsed time. For isolated energy forecasts we give the model the actual duration and compare its idle and service estimate with the CPU readings. The scheduling forecast uses the fixed 1.24-s exposure and computes its own service times. We keep the fitted rates and power values fixed for both checks.
+
+\subsection{Matching the trial to the telemetry}
+Each power reading averages over a sample window. We save the duration and receipt time because the exported wall timestamp has one-second resolution. To recover interval ends, we accumulate the sample durations and align their timeline using the median receipt-time offset. We integrate average CPU power over the part of each sample inside the intended trial window. At a trial boundary, uncertainty in that alignment can change how much of the adjacent sample contributes. We repeat the paired energy calculation with shifts of 20 ms in both directions and save the original receipt times, durations, and readings. That estimate is for a complete run. Individual microsecond updates are below the sampler's time resolution.
+
+The worker overslept in the first acquisition. A software guard treated that as an invalid observation window and stopped the run. We saved that attempt and restarted the full matched design with the same inputs and order. In the completed runs we end the telemetry window exactly 1.24 s after the start marker and record the actual return time separately. A job without a finish by the cutoff counts as unfinished. Ending every energy window on schedule prevents an idle oversleep at its end from adding extra exposure to one policy. A delayed wake that holds up a job's release is part of the deadline measurement.
+
+For each condition we run the seven policies on twelve matched workload blocks. Within a block, the policies share one workload. They also start with the same observations. To balance order we rotate a seeded list for each condition. The blocks are split into two sessions of six with a pause between them. Adjacent idle windows give us a record of changes in machine load. Our main energy outcome is system CPU-domain mJ per released job in the fixed window. We report timing jitter, the idle power distribution, and sensitivity to sample alignment alongside it, since the CPU readings include activity from outside our process.
+
+\subsection{Statistical reporting and consistency checks}
+We analyze whole workload blocks. Jobs from a single run share the same history, operating conditions, and policy. Treating each job as an independent repetition would make the intervals too narrow. Before completing the common-shift runs, we chose four primary comparisons. For both CPU-domain energy and miss percentage we subtract the outcome under Batch 5 or Batch 20 from the outcome under EWMA. A negative effect favors EWMA. We use pointwise paired percentile bootstrap intervals with 10,000 draws~\cite{bootstrap} and report ties directly for constant differences. A one-sided exact sign test asks whether the negative differences predominate among non-ties. We use Holm correction for the four tests~\cite{holm}. A large adjusted value gives weak evidence for directional superiority. Equivalence would require a separate test.
+
+The model uses deterministic service and omits unrelated wakeups. Once we fix its parameters from the isolated fit, we compare forecasts and native measurements for the same traces. We report absolute errors as well as differences between policies, with intervals and session estimates. Where the forecast and measurement point in different directions, readers can see which comparison the model missed. Before scoring the predictions we check that every policy appears once in each block, that job-stream fingerprints and completed kernel digests agree, and that the miss counts can be recovered from absolute deadlines.

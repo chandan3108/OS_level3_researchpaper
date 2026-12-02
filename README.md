@@ -1,30 +1,22 @@
-# Completion Feedback versus Periodic Recalibration on Apple M4
+# Job Release and Runtime Correction on Apple M4
 
-Chandan N and Dhruv · PES University, CSE (AIML)
+A Matched Study with Streaming Speech Inference
+
+Chandan N · PES University, CSE (AIML)
 
 ## Abstract
 
-Completion feedback can improve a deadline scheduler in simulation. On hardware, the same decision may only change a service hint. We compared runtime correction after every job with periodic and rolling recalibration on an M4 MacBook Air. The study used 6,720 simulations with public Apple Silicon inputs and 336 matched native policy trials. We fitted a separate M4 Air model to isolated kernel measurements. Background throughput was 0.249 of initiated for integer work and 0.165 for memory work. Yet the fitted model's mean absolute error in deadline-miss rate was 29.69 percentage points across native trials. After a common estimate shift, exponential smoothing used 0.63 mJ less estimated CPU energy per released job than Batch 20 and missed 1.76 percentage points more deadlines. Both paired intervals included zero. In a separate eight-block experiment, the same smoothing policy missed 10.29 percentage points fewer deadlines when the worker requested initiated quality of service during idle waits. The findings show why calibrating service rates alone can mislead when a scheduler's action also changes how promptly its worker wakes.
+In a speech replay on a MacBook Air M4, frames sometimes reached the worker's queue after their deadlines. We asked whether giving job release to a separate thread would also change which runtime controller met more deadlines. Across 2,304 native trials, we compared self-release with a producer that used a fixed quality-of-service request. We tested controlled CPU kernels and an RNNoise speech replay, with 48 matched blocks per workload on each date. With a 10-ms speech deadline, the producer cut misses under exponential smoothing from 66.26% to 0.10% on external power and from 73.59% to 0.04% on battery. The comparison with Batch 20, which updates every twenty completions, changed little. On both dates, the 97.5% interval for the change in their speech miss-rate difference lay within our prespecified five-point margin. For the CPU kernels, the first-date interval was inconclusive. On the battery date the difference shifted by −9.73 percentage points, with a 97.5% interval of [−14.22, −5.34], and exponential smoothing went from missing more deadlines than Batch 20 to missing fewer.
 
 ## Paper and evidence
 
-- [Updated IEEE manuscript](report_ieee/OS_Project_IEEE_Report_Apple_M4.pdf) and [LaTeX source](report_ieee/main.tex)
-- [Updated presentation](presentation/OS_Research_Presentation.pptx)
-- [Native trial data](results/m4/native_trials.csv), [power and job logs](results/m4/raw) and [analysis summary](results/m4/summary.json)
-- [Public measurement sources](m4study/source_data.json) and [experiment protocol](m4study/PROTOCOL.md)
+- [Final IEEE manuscript](report_ieee/OS_Project_IEEE_Report_Apple_M4.pdf) and [LaTeX source](report_ieee/main.tex)
+- [Release timing protocol](m4study/release_protocol.md), [summary with paired comparisons](results/m4/release/summary.json), and [policy results by date and workload](results/m4/release/policy_summary.csv)
+- [Per-trial timing results](results/m4/release/trials.csv) and [raw RNNoise and kernel logs](results/m4/release/raw), including calibration and the [battery-run checkpoints](results/m4/release/raw/day2_power_conditions.jsonl)
+- [Earlier transfer-study trials](results/m4/native_trials.csv), [power and job logs](results/m4/raw), [analysis summary](results/m4/summary.json), and [public measurement sources](m4study/source_data.json)
 - [Companion literature review](literature_review/Energy_Aware_Scheduling_Review.pdf)
 
-The native energy figures are Apple CPU-domain estimates for the complete measurement window. The timing-only wakeup experiment is reported separately. The [previous simulation release](https://github.com/chandan3108/OS_level3_researchpaper/tree/59a4d5c) preserves the earlier paper, code and data.
-
-## Run the demo
-
-From the repository root:
-
-~~~sh
-python3 -m website.serve
-~~~
-
-Open http://127.0.0.1:8841. The website compares recorded M4 results, the matched forecast and the public-data simulation. You can run a new synthetic trace without starting a hardware benchmark. Opening [website/index.html](website/index.html) directly also shows the saved data.
+The release experiment includes four sessions on 29 November 2026 on external power with Low Power Mode on and four on 2 December 2026 on battery with Low Power Mode off. The paper's appendices report the earlier transfer experiment and its CPU-domain energy estimates.
 
 ## Reproduce the results
 
@@ -35,3 +27,8 @@ python3 reproduce.py
 ~~~
 
 See the [reproduction guide](REPRODUCTION.md) to rebuild the plots and report from the released data or acquire a new native dataset.
+
+## Earlier releases
+
+- [Initial M4 transfer study, demo, and presentation](https://github.com/chandan3108/OS_level3_researchpaper/tree/2b47b5ee8b95f3d9ab174f3256c6f3e2e48f3301)
+- [Original four-state simulation study](https://github.com/chandan3108/OS_level3_researchpaper/tree/59a4d5c)

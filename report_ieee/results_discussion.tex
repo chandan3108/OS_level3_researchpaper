@@ -1,112 +1,21 @@
-\section{Results}
-\subsection{What changed when we replaced the public power and rate assumptions}
-The public sweep produced \PublicTrialCount{} policy runs. \tbl{tab:publiceffects} reports the common shift with software costs removed so that the differences come from estimated-work correction and the resulting service schedule. Every comparison uses the same trace. A profile can change the trade-off in two steps. A slower background mode changes which deadline prefixes appear to fit. The energy cost of that choice then depends on how many extra seconds it takes to complete the work and what each second costs. Changing the assumed power alone therefore moves an energy estimate without changing a single simulated deadline.
-
-\begin{table}[t]
-\centering\small
-\caption{Public-profile mean effects in the common shift with zero software cost, twenty paired seeds per row. Values are EWMA minus the named comparator.}
-\label{tab:publiceffects}
-\input{generated/public_effects}
-\end{table}
-
-\input{generated/public_result_text}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.96\textwidth]{images/rate_power_sensitivity.pdf}
-\caption{Sensitivity of the EWMA comparison to two independent assumptions. Horizontal position sets the service rate of the background mode. Vertical position scales its incremental power. Blue favors EWMA on modeled CPU energy. Triangles mark simulated rates with more misses for EWMA. The dashed line is the zero-cost break-even relation in (\ref{eq:boundary}). Each rate uses twenty independent simulation seeds. The surface does not map the performance of a particular Apple chip.}
-\label{fig:surface}
-\end{figure*}
-
-The no-separation case is a useful check. With equal rates, power and zero charges, the QoS decisions alter the labels but cannot change the work executed or the watts paid to execute it. All controllers produce the same timing and energy there. Adding modeled switching cost can reintroduce a difference through the number of decisions that change their label. This shows why the label alone is an inadequate proxy for useful actuation. The \fig{fig:surface} grid also lets readers see where the baseline matters even below the break-even diagonal. An energy-saving low mode can still miss deadlines if an underestimating controller uses it too long.
-
-\subsection{What the isolated M4 Air measurements can predict}
-The fitted background rates were \IntBgRate{} of initiated for the integer kernel and \MemBgRate{} for the memory kernel. \tbl{tab:fitresults} shows the rates and power estimates. The two kernels require different host CPU times per logical operation, so the ratio is taken within each workload. The idle level across fit blocks had a median of \IdleFitPower{} W in the CPU domain. Using a preceding idle observation helps account for system activity, although it cannot isolate power attributable to the app when other processes change task mix between windows. The model floors a negative increment rather than interpreting it as power recovered by executing work.
-
-\begin{table}[t]
-\centering\small
-\caption{MacBook Air fit from twelve windows per kernel and requested QoS. The relative rate uses initiated as one. Raw W is the median CPU-domain increment against the preceding idle window. Used W is the modeled increment.}
-\label{tab:fitresults}
-\input{generated/native_fit}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{images/heldout_fit.pdf}
-\caption{Mean absolute percentage error on isolated check windows of different chunk sizes, twelve per kernel and hint. The CPU-time predictor is tested separately against CPU time, elapsed time and interval energy.}
-\label{fig:heldout}
-\end{figure}
-
-\input{generated/fit_result_text}
-
-The held-out check tests whether a simple service rate survives a change in chunk size and, for the memory family, a change in the traversal order. The live scheduler adds another source of variation. It changes the requested class between jobs and sometimes during one job. It also goes idle and wakes when a new release is due. A rate that predicts CPU time in a steady, isolated interval can still miss a wakeup delay or a temporary scheduling change. We therefore treat \fig{fig:heldout} as a check of one part of the model. The end-to-end test comes from the separate matched scheduling runs.
-
-\subsection{Measured completion and energy outcomes}
-We completed \NativeTrialCount{} native policy trials. The capture contains \SamplerCount{} CPU power samples. The 95th percentile absolute difference between the aligned sample ends and FIFO receipt times was \ReceiptResidual{} ms. We use observed sleep and queue timing rather than time inferred from a CPU-frequency counter. In the primary comparison a trial contributes energy across the same planned horizon and misses across its common set of released jobs. Measurements during the two sessions were analyzed as paired blocks.
-
-\begin{table}[t]
-\centering\small
-\caption{Native common-shift results. Mean CPU-domain mJ per released job, miss fraction, within-trial P95 latency, share of work executed under the background request, and zero-miss trials. There are twelve trials per row.}
-\label{tab:nativeresults}
-\input{generated/native_primary}
-\end{table}
-
-\begin{table}[t]
-\centering\small
-\caption{Primary native comparisons. Effects are EWMA minus the baseline. Negative values favor EWMA. The intervals are paired, pointwise 95\% bootstrap intervals. $p_H$ is the Holm-adjusted one-sided sign-test value.}
-\label{tab:primarytests}
-\input{generated/primary_tests}
-\end{table}
-
-\input{generated/native_result_text}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.96\textwidth]{images/paired_m4_effects.pdf}
-\caption{Paired effects across conditions. Filled marks denote native means and lines show pointwise paired intervals when the effect varies across blocks. Open marks denote forecasts using the isolated M4 Air fit and zero modeled overhead. Negative means lower EWMA energy or fewer EWMA misses. The common shift supplied the primary tests. Other rows are exploratory.}
-\label{fig:effects}
-\end{figure*}
-
-\subsection{Forecasts against the same input traces}
-With the isolated fit fixed, the zero-cost simulator had a mean absolute error of \EnergyMAE{} mJ per released job and \MissMAE{} percentage points in deadline misses across the recorded traces. The comparison is one to one. Each observed experiment appears with a forecast using the same policy, history and task sequence. \fig{fig:transfer} shows the prediction errors at the trial level. For an absolute-energy comparison, the model gives all trials one fixed idle rate. The actual background process mix can move from run to run. Subtracting two model forecasts removes that constant term. It does not remove the varying idle level from two measurements made at different times. For this reason the paired effect check complements the absolute-error check.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{images/forecast_scatter.pdf}
-\caption{Held-out predictions matched to native policy runs. The diagonal denotes perfect agreement. Points show CPU-domain energy or deadline misses in one complete trial. The M4 profile was fitted using disjoint isolated windows.}
-\label{fig:transfer}
-\end{figure}
-
-\input{generated/transfer_result_text}
-
-\subsection{Does keeping a higher QoS during idle waits change timing?}
-The initial timer failure suggested a check that requires no change to the work estimator. We timed repeated 8- and 18-ms idle sleeps under both hints. Then, on eight additional common-shift workload seeds, we changed only the waiting path. For the interval when the queue was empty, the worker temporarily requested the initiated class before sleeping and restored the previously requested class when it returned. We compared that variant with the original waiting path for EWMA, Batch 5, Batch 20 and always-initiated. The latter already waits at the initiated class and serves as a control for variation across runs. This cohort gives timing evidence, with its own blocks and separate acquisition. It does not contribute to the primary family.
-
-\input{generated/wakeup_result_text}
-
 \section{Discussion}
-\subsection{Which parts of the comparison carry over?}
-The original frozen comparison captures the cost of stale information. A fixed gain learned when estimates were 30\% too high cannot correct a later 30\% underestimate. Once both methods update, the engineering question is more specific. An EWMA responds to the first observation from the new regime but mixes it with history. Batch 5 can wait until the end of its current group and then replace the gain more abruptly. Batch 20 adds delay, but averaging more observations can help if errors fluctuate. A scalar correction cannot represent two opposite biases at once. The family-specific ablation exposes one way to change the information represented by the estimator without changing the machine action.
+\input{release_discussion}
 
-The OS-facing interface adds another dimension. When a controller requests background work, the timing impact depends on useful service and on how quickly macOS runs the requesting thread. The simulated horizon is a clean place to measure the consequences of a chosen rate. The native horizon can include idle wakeup delay and preemption that a fixed rate cannot express. This is why the isolated-throughput and live-scheduler experiments are distinct. If one baseline spends more time in a mode with delayed wakeups, its measured misses may change even when the same estimator would do well in a deterministic forecast. Changing the waiting path can then matter as much as changing the update rule. The follow-up timing experiment helps identify whether that explanation is credible for this machine.
+\subsection{What the model can tell us}
+The service model lets us check whether a queue fits at a given rate and compare power assumptions on the same scale. For isolated integer work the mean absolute CPU-time error was below one percent under both QoS requests. On the full traces, the mean absolute error in the predicted miss rate was 29.69 percentage points. Adding the historical software charges brought it down to 29.17 points. Those charges account for little of the discrepancy. The fitted rate tells us how long uninterrupted work takes. A job can also lose time waiting to reach the worker.
 
-A similar distinction applies to energy. Equation~(\ref{eq:boundary}) gives a break-even relationship inside a model whose power parameters never alter the scheduler. The CPU-domain estimator on the Mac responds to all activity in its sampling window. Its sensitivity to class, other tasks and system power management may differ from the model, particularly when the two policies finish almost the same amount of work at similar rates. An estimate based on an independent meter and better isolation would reduce the uncertainty about absolute savings. The present numbers establish a measurable CPU-domain comparison under this acquisition setup. They do not isolate battery savings from the benchmark process.
-
-\subsection{Where this extends earlier work}
-Our architecture follows prior feedback scheduling systems in using completed work to update a future decision. The comparison extends our own four-state experiment by measuring what happens at an available OS interface and testing the forecast without fitting it to the evaluated runs. Earlier feedback EDF work reports real DVS with a reserve for guaranteed deadlines~\cite{zhuboard}. We investigate point-estimate miscalibration under a pair of OS service requests on a recent asymmetric platform. FiDRL and SparseDVFS show why a finer control granularity needs to be weighed against the cost of executing it~\cite{fidrl,sparse}. Here the control loop's arithmetic, the OS request and the physical rate are separately observed or modeled. This makes it possible to test whether software update cadence explains a measured effect or whether actuation dominates it.
-
-The design has a practical implication for future work. First check what action a platform actually delivers under the intended workload. Then compare a frequent controller against a competent recalibration baseline at the same starting information. If low confidence comes from package energy variation, report the measurable timing and workload-specific rates and keep the energy conclusion conditional. A model that predicts the direction correctly under only one assumed power curve can still be useful for forming hypotheses. The source ledger and the held-out check make it easier to identify which parameter or mechanism needs further measurement.
+In the earlier common-shift comparison, we estimated $-0.63$ mJ per released job for EWMA minus Batch 20. The paired interval ran from $-4.84$ to $+3.55$ mJ. It covers sizeable changes in either direction. The CPU-domain counter sums our worker's activity and other CPU activity in samples with a median duration of 134 ms. We used frame-level timestamps in the release experiment to find where a missed frame spent its budget. Measuring the energy cost of the added producer would take longer sampling windows and enough precision to see the cost alongside the rest of the machine's CPU activity.
 
 \subsection{Limits of the evidence}
-All native trials came from one M4 MacBook Air and one acquisition period. Repeated seeds change the workloads. They do not create independent hardware units, platforms or application types. The machine runs ordinary macOS background processes. The observed signal is a CPU-domain estimate from Apple's sampler, with possible estimator bias and finite time resolution. We record cluster activity in aggregate and cannot observe the exact placement of each kernel chunk from those samples. The calibration uses the same telemetry source as the evaluation. Agreement would demonstrate consistency within the instrumentation. An independent instrument would be needed to check absolute energy.
+We tested one fanless MacBook Air M4, with an ordinary QoS-controlled worker running in short windows on two dates. The speech result held under both power configurations. Power source, Low Power Mode, and the surrounding workload varied together. Estimating a power-setting effect would require varying that setting by itself. Cache behavior, firmware, and background load can change how another machine responds to the same request. For RNNoise, we normalize CPU time using the calibrated median rate for each class. Delivered service can change with the job mix, which changes how closely the normalization tracks compute demand. Each policy uses the same kind of observation from its own execution history.
 
-Our workloads deliberately expose integer and memory service units. Both contain synthetic deadlines and manipulated estimates. They allow a clean controller comparison and repeatable input checks, but they do not validate the predictions made by a deployed application. A production follow-up could tag real jobs, record wall time and useful progress, and calibrate on a subset of application requests. It would also have to honor the model's queue assumptions, or extend it to multicore work and shared resources. Long-running thermal behavior is another question. The tests here used brief normal operation with a stop guard, and the passive chassis was never put into a controlled restricted-cooling condition. Model sensitivity to an assumed thermal cap from the earlier study cannot substitute for that experiment.
+The speech corpus is short. Within a matched block, each stream uses the same input and model under every policy. We check the output digests so the timing comparison is for the same computation. The sixteen-stream maximum and the 10-ms target define the replay workload. Its measurements end when the model produces output. Listener quality and full Core Audio device latency would need a deployment test, with the actual callback, workgroup, buffers, and model used by the application.
 
-Finally, the primary family has twelve matched blocks. A handful of changing loads can shift the mean considerably. The directional test says whether a sign predominates among non-ties, and its finite sample makes it insensitive to small effects. We show the independent window check and an exploratory waiting-path change because they answer more specific questions with time measurements. Repetition on additional devices, longer stable measurement intervals and application traces would strengthen transfer. Publishing those checks alongside the present data would allow a reviewer to evaluate how much of the result depends on this one device and workload.
+The extra producer adds work and changes how the worker wakes. The timestamps locate delays at the application boundary. To link them to a timer or a runnable-state transition would require kernel tracing. The earlier CPU-energy estimate includes other system activity, and each power sample can span many individual jobs. The release experiment measures timing and worker CPU time. It leaves the energy cost of a producer at initiated QoS unmeasured. We observed thermal pressure during the recorded runs.
 
 \section{Artifacts and reproducibility}
-The release provides the shared scheduler, native workload kernels, acquisition protocol, pilot record, public source ledger, timestamped job logs, aligned CPU power samples, derived CSVs and plots. The GitHub repository is \href{https://github.com/chandan3108/OS_level3_researchpaper}{OS\_level3\_researchpaper}. The numerical tables and figures rebuild from the saved data without running a benchmark. Workload fingerprints make the comparison inputs explicit. The analysis recalculates summary statistics, including the sign tests and alignment sensitivity, from per-run measurements. We include the earlier experimental paper through a versioned link so its four-state assumptions and results can be read in context. The local website loads the recorded native findings and can generate a fresh public-profile simulation. Native acquisition runs from the command line and requires a separate Apple Silicon Mac with authorization for the read-only sampler.
+The companion artifact includes the worker, the separate release queue, and the replay and calibration scripts. A SHA-256 manifest identifies the public RNNoise inputs. Each trial record contains the intended release, queue entry, first start, and finish for every job. We include the calibration, software fingerprints, and prespecified decision criteria. Before recreating the primary intervals, the analysis checks treatment order, matches the input fingerprints and output digests, and reconstructs the deadline counts. For the earlier transfer study, we include the ledger of public measurements, the isolated fit, sampled CPU power, and paired forecasts and observations. The base repository is \href{https://github.com/chandan3108/OS_level3_researchpaper}{OS\_level3\_researchpaper}. The saved logs suffice to rebuild the numerical outputs on another platform. Fresh release timing uses an Apple Silicon Mac, Xcode's command-line compiler, and the pinned audio files. The timing acquisition runs with ordinary user permissions.
 
 \section{Conclusion}
-\input{generated/conclusion_text}
+\input{release_conclusion}
 

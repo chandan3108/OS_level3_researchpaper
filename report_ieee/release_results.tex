@@ -1,0 +1,48 @@
+\section{Release timing results}
+\label{sec:release-results}
+
+\input{release_findings}
+
+\subsection{Later-date replication}
+\input{generated/release_replication}
+
+For the second cohort we used the same Mac on battery and left Low Power Mode off. Browser tabs and PDFs were open at launch. We recorded battery power at both ends of all four sessions and checked the battery controller at launch, between sessions, and at completion. It showed no external connection, and the charge fell from 49\% to 45\%. The 1-min system load at session boundaries ranged from 1.55 to 2.44. On the first date it ranged from 2.28 to 3.49. Together the two cohorts contain \ReleaseTrials{} native trials and \ReleaseJobs{} job records. Every job finished, and thermal pressure stayed nominal in every trial.
+
+RNNoise showed the same improvement on the second date. Moving release to the producer cut EWMA's misses from \SpeechRepeatSelf\% to \SpeechRepeatProducer\%. It missed 15 of 39,168 frames on that path, with zero misses in 46 of 48 runs. Batch 20 fell from 72.15\% to 0.09\%. The miss-rate gap between EWMA and Batch 20 changed by \SpeechRepeatInteraction{} points, with a 97.5\% interval of \SpeechRepeatInterval{}. As on the first date, the entire interval fits inside the five-point margin. For EWMA, the mean within-run 95th-percentile release delay fell from 76.47 to 1.40 ms. At the same percentile the elapsed time from start to finish moved from 0.42 to 0.43 ms. The always-initiated worker met every speech deadline under either path.
+
+In the kernel replay, EWMA's miss rate fell from \KernelRepeatSelf\% to \KernelRepeatProducer\%, and Batch 20's fell from 33.36\% to 6.52\%. With self-release, EWMA missed 5.54 points more than Batch 20. With the producer it missed 4.19 points fewer. This puts the change in their gap at \KernelRepeatInteraction{} points with a 97.5\% interval of \KernelRepeatInterval{}. The entire interval goes beyond the five-point margin in EWMA's favor. On the first date the shift pointed in the same direction, with a wider interval that crossed zero. The second cohort supports a different choice between the two controllers on each release path. Power settings and ambient load varied along with the date. We estimate the release effect by comparing the paths within each cohort.
+
+\begin{table}[t]
+\caption{Mean deadline misses (\%) by workload, release path, and acquisition date. Each cell averages 48 matched trials. ``Apply 20'' uses the same rolling mean as Rolling 20 and applies it every twentieth completion.}
+\label{tab:release-miss}
+\centering\small
+\input{generated/release_misses}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{images/release_effects.pdf}
+\caption{The left panel shows the change in EWMA's miss-rate gap against Batch 20 when a fixed-QoS producer releases jobs. The shaded band marks the prespecified $\pm5$-percentage-point margin, and lines show paired 97.5\% intervals. The right panel shows absolute RNNoise miss rates. Each bar averages 48 matched trials.}
+\label{fig:release-effects}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Primary EWMA minus Batch 20 miss-rate gaps and the producer-minus-self change, in percentage points. Negative gaps favor EWMA in the named arm. A negative change means producer release makes that relative comparison more favorable to EWMA. Each row uses 48 matched blocks.}
+\label{tab:release-int}
+\centering\small
+\input{generated/release_interaction}
+\end{table*}
+
+\begin{table}[t]
+\caption{Means of within-trial 95th-percentile phase durations for EWMA, in milliseconds. Work is elapsed first-start to finish and can include preemption. The percentiles of the phases need not sum to the total percentile.}
+\label{tab:release-phases}
+\centering\small
+\input{generated/release_phases}
+\end{table}
+
+\begin{table}[t]
+\caption{Secondary changes in miss-rate gaps by acquisition date, in percentage points. Negative means the producer favors EWMA or immediate rolling updates, respectively. Intervals are pointwise.}
+\label{tab:release-secondary}
+\centering\scriptsize
+\input{generated/release_secondary}
+\end{table}

@@ -1,0 +1,48 @@
+\section{Matched native release experiment}
+\label{sec:release}
+
+In the initial Mac runs, a worker could go to sleep at background QoS and wake after a job's deadline. We moved the timer to a separate thread. We compared the same correction policies with the timer in the worker and with the timer running separately. Before recording the main trials, we fixed the decision threshold, the number of blocks, and the analysis. We used the earlier sleep tests to choose what to vary and the pilot observations to estimate variability.
+
+\subsection{The worker and the release paths}
+
+Each job has an intended release time $a_i$ on a monotonic clock and a deadline $d_i=a_i+D_i$. Both release paths use the same timeline, work-estimate history, EDF rule, and available background and initiated QoS requests. The deadline stays tied to $a_i$. Time spent waiting to enter the queue counts toward the time the application waits.
+
+With \emph{self-release}, the worker checks at each dispatch point for jobs whose release times have passed. An empty queue sends it to sleep until the next intended release, using its current QoS request. It then admits the jobs that are due. With \emph{producer release}, a separate POSIX thread uses a fixed user-initiated request. The producer sleeps until each absolute target, adds all due jobs under a mutex, and signals a condition variable. The worker waits on that variable whenever it has no ready work. Both timer paths use the same monotonic clock and \emph{nanosleep} helper, so timing does not rely on a busy wait. We keep the worker's QoS decision rule fixed. What changes is who runs the timer and how jobs enter the queue.
+
+For each job we record the enqueue time $q_i$, first-start time $s_i$, and finish time $f_i$. We compute three intervals from the timestamps.
+\begin{equation}
+L_i^{\mathrm{release}}=q_i-a_i,\quad
+L_i^{\mathrm{queue}}=s_i-q_i,\quad
+L_i^{\mathrm{service}}=f_i-s_i.
+\label{eq:release-phases}
+\end{equation}
+For a completed job the intervals sum to the time from intended release to finish. With self-release, the first interval includes any wait for the worker to check the clock again. The second runs until the worker dispatches the first work call. The third includes the output checksum, time spent preempted by the OS, and any pauses between quanta for a kernel job. We also record thread CPU time inside work calls. Comparing the queue and first-start timestamps with the deadline tells us whether a job was already late at either point. The producer's own work and its handoff both contribute to the change we measure.
+
+At enqueue the worker has $d_i-q_i=D_i-L_i^{\mathrm{release}}$ left to meet the deadline. A job that enters at or after its deadline has already spent its entire budget before service begins. Time waiting in the queue can use up the rest. These comparisons come directly from timestamps and require no estimate of core frequency. With self-release, the policy can affect when work arrives through the QoS request the worker held while asleep. With a dedicated producer, the worker's request still matters for dispatch and execution. We measure release and queue delay in both cases.
+
+\subsection{From controlled kernels to speech inference}
+
+We start with the integer and memory kernels from the earlier study. With fresh seeds, we replay the same change from 30\% overestimation to 30\% underestimation. The worker still runs each job in quanta. Keeping the estimation error fixed across paired runs lets us see what changes when the jobs take a different route to the queue. An always-initiated worker runs the same workload under both release paths. It gives us a reference for what the handoff does when the worker uses high priority throughout.
+
+The second workload runs RNNoise v0.1.1 with its published weights~\cite{rnnoise,rnnoisedemo}. The recurrent model estimates spectral gains that a signal-processing pipeline uses to suppress noise. A call processes one 480-sample mono frame at 48 kHz. Each stream carries its own recurrent state. We give a frame 10 ms from intended release to produce an output. This measures when the output is ready from an in-memory input. Overlapping analysis windows and an audio device's capture and playback buffers would add to the signal delay in a live pipeline. We follow the cadence of streaming audio. One stream runs for the first 480 ms, then more streams join at staggered offsets within each 10-ms period. The extra streams start on fresh sections of the recordings, and each stream submits its frames in the same order for every treatment.
+
+We chose the number of busy streams before comparing the controllers. In isolated runs, $c_H$ and $c_L$ are the median thread CPU times per frame under initiated and background requests. We round $6.5$ ms divided by $c_L$ and constrain the result to two through sixteen streams. We use that budget to make the total work a substantial part of a 10-ms period. Calibration uses the first 3.6 seconds of the babble clip. The main replay draws segments starting between 18 and 34 seconds from the car and street mixtures. The published clips share a short source program, so these choices vary the segment and the noise within one corpus. Eight alternating fit pairs give observations for both hints. We drop the first 40 speech frames in each fit call sequence and keep the other 180 frame times. We identify the input archive and clips by their SHA-256 hashes and also record hashes of the PCM the worker receives.
+
+We give every speech frame the same initial estimate $c_H$ and start the policies at a gain of one. For kernels we know how much work each completed job used in seconds at the initiated reference rate. For speech we estimate the same quantity from thread CPU time. We use initiated CPU time directly and multiply background CPU time by $c_H/c_L$ before updating the estimate. This gives the controller a measure of compute demand that excludes release and queue delay. The ratio comes from the calibration medians. Actual service can change over a run. The RNNoise replay uses variations in measured runtime and the changing number of streams, with no synthetic error factor added to the frame estimates.
+
+\subsection{An update-frequency control}
+
+The EWMA and batch rules differ in how often they update and how they weight past completions. To test update timing on its own, we run two versions of a trailing 20-observation mean. Both record each completion and calculate the mean immediately. One applies it at once. The other keeps the previous gain until twenty completions have passed. The two versions do the same arithmetic and observe work on the same schedule. Batch 20 uses the same window when it replaces the gain and delays the calculation to that boundary.
+
+\subsection{Pairing and practical decision rule}
+
+We run all twelve combinations of policy and release in each workload block. A seeded Williams design balances each treatment's position and the treatment immediately before it within a session~\cite{williams}. On each date we collect four sessions of twelve fresh matched blocks per workload. Both workloads run in every block. We vary which goes first and record session times, power state, and system load. We checked the acquisition and timestamps in a pilot with two different seeds, which we set aside for the analysis. For the later date the protocol keeps the fit fixed and uses disjoint seeds. We pair runs within each date for the primary estimates.
+
+For release path $r$ in block $b$, we subtract Batch 20's miss rate from EWMA's to get the gap $D_{r,b}$, in percentage points. Their difference is our primary contrast,
+\begin{equation}
+I_b=D_{\mathrm{producer},b}-D_{\mathrm{self},b}.
+\label{eq:interaction}
+\end{equation}
+A negative value means the change in release favors EWMA relative to Batch 20. We chose 5 percentage points as the smallest change large enough to affect that choice. It corresponds to one deadline outcome in twenty jobs. A speech pipeline can have a much stricter tolerance for its absolute miss rate. To estimate uncertainty, we resample matched blocks within each recorded session for 60,000 bootstrap replicates~\cite{bootstrap}. On each date we give both primary contrasts a 97.5\% interval, for nominal 95\% simultaneous coverage across the two workloads. That uncertainty is conditional on the sessions we recorded. The pilot standard deviation of 13.62 points suggested a 4.4-point normal half-width at 48 pairs and gave us a basis for choosing the sample size. Variability can differ on the new release path or workload.
+
+An interval beyond either side of the margin supports a change large enough to matter in that direction. An interval wholly inside it bounds the change within our tolerance. Crossing a boundary leaves us uncertain about the size of the change. To see which controller missed fewer deadlines in a given arm, we also report each gap and its interval alongside the absolute miss rates. Other contrasts, including the rolling comparison, get pointwise intervals. We report session estimates so readers can see how the effects vary across acquisition times. We count unfinished jobs as misses at the cutoff and compare completion digests for the same inputs across policies. The new experiment measures timing and worker CPU time. The separate CPU-domain energy comparison comes from the earlier acquisition.
